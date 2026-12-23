@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Happy belated birthday, Uncle!</title>
+<meta name="claude:search" content="A video birthday card for an uncle turning 50. The page opens on a navy and gold card cover against a starry night sky; press the button to open the card and play a 15-second video with sound. Also known as a video greeting card or e-card.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&display=swap">
+<style>
+:root{color-scheme:dark;--sky:#020809;--gold:#e9c877;--ink:#1a2233}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--gold);font:18px/1.4 Gloock,Georgia,serif;overflow-x:clip}
+#stars{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(20px,3.5vh,36px);padding:16px 0 28px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+video{display:block;width:min(100%,1180px,calc((100vh - 150px)*16/9));min-width:min(100%,320px);aspect-ratio:16/9;background:var(--sky);cursor:pointer}
+.cover video{--x:linear-gradient(90deg,#0000,#000 14%,#000 86%,#0000);--y:linear-gradient(#0000,#000 7%,#000 93%,#0000);-webkit-mask:var(--x),var(--y);-webkit-mask-composite:source-in;mask:var(--x),var(--y);mask-composite:intersect}
+button{font:inherit;font-size:20px;color:var(--ink);background:var(--gold);border:0;border-radius:4px;min-height:52px;padding:10px 30px 12px;cursor:pointer}
+button:hover{background:#f6dc9b}
+button:focus-visible,video:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.playing button{visibility:hidden}
+p{margin:0;padding:0 16px;text-align:center}
+</style>
+</head>
+<body>
+<svg id="stars" aria-hidden="true"></svg>
+<main class="cover">
+<h1>Happy belated birthday, Uncle!</h1>
+<video id="film" src="card.mp4" poster="cover.jpg" preload="auto" playsinline aria-label="Birthday card video: a kayak fishing trip turns into surfing a wave, then the stars, ending on a glowing 50 and the words Hope It Was Epic!"></video>
+<button id="open" type="button">Open your card</button>
+<p id="note" role="status" hidden></p>
+</main>
+<script>
+{
+  const main = document.querySelector('main');
+  const film = document.getElementById('film');
+  const btn = document.getElementById('open');
+  const note = document.getElementById('note');
+
+  // A fixed scatter of stars, so the sky carries on past the edges of the video.
+  let seed = 50;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  document.getElementById('stars').innerHTML = Array.from({length: 110}, () =>
+    `<circle cx="${(rnd() * 100).toFixed(2)}%" cy="${(rnd() * 100).toFixed(2)}%" r="${(0.4 + rnd() ** 3 * 1.5).toFixed(2)}" fill="#dfe9ea" opacity="${(0.2 + rnd() * 0.6).toFixed(2)}"/>`).join('');
+
+  // If the browser can't stream the file, download it whole and play that copy.
+  let copy;
+  const loadCopy = () => copy ??= fetch('card.mp4')
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); })
+    .then(b => { film.src = URL.createObjectURL(new Blob([b], {type: 'video/mp4'})); });
+
+  const fail = () => { note.textContent = 'The video didn’t load. Refresh the page to try again.'; note.hidden = false; };
+
+  const start = async () => {
+    note.hidden = true;
+    try {
+      if (film.error) await loadCopy();
+      await film.play();
+    } catch (e) {
+      if (film.error) loadCopy().then(() => film.play()).catch(fail);
+    }
+  };
+
+  film.addEventListener('error', () => copy ? fail() : loadCopy().catch(fail));
+  film.addEventListener('playing', () => { main.className = 'playing'; film.controls = true; });
+  film.addEventListener('ended', () => { main.className = ''; btn.textContent = 'Watch again'; });
+  film.addEventListener('click', () => { if (!film.controls) start(); });
+  btn.addEventListener('click', () => { film.currentTime = 0; start(); });
+}
+</script>
+</body>
+</html>
